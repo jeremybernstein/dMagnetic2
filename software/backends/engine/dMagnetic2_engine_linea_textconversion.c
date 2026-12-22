@@ -132,7 +132,6 @@ int dMagnetic2_engine_linea_newchar(tVMLineA* pVMLineA,unsigned char c,unsigned 
 			{
 				pVMLineA->capital=1;
 			}
-			if (c2=='"') pVMLineA->capital=0;	// speech ends, the sentence goes on ("...?" and without), as Magnetic 2.3
 			if (((c2>='a' && c2<='z') || (c2>='A' && c2<='Z')) && (pVMLineA->capital||flag_headline)) 	// the first letter must be written as uppercase. As well as the headline.
 			{
 				pVMLineA->capital=0;	// ONLY the first character

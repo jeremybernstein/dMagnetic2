@@ -141,6 +141,7 @@ int dMagnetic2_engine_linea_link_communication(tVMLineA* pVMLineA,
 	pVMLineA->random_state=12345;
 	pVMLineA->random_per_char=0;
 	pVMLineA->carried_as_magnetic23=0;
+	pVMLineA->window_request=0;
 
 	return DMAGNETIC2_OK;
 }
@@ -257,15 +258,20 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 				int i;
 				datatype=READ_INT8BE(pVM68k->memory,pVM68k->a[1]+2);
 
-				for (i=0;i<DMAGNETIC2_SIZE_PICNAMEBUF;i++)
+				if (datatype==7)	// a picture: its name. the other requests leave the picture as it is
 				{
-					pVMLineA->pPicnameBuf[i]=READ_INT8BE(pVM68k->memory,pVM68k->a[1]+3+i);
-				}
-				pVMLineA->pPicnameBuf[DMAGNETIC2_SIZE_PICNAMEBUF-1]=0;
-				*(pVMLineA->pPictureNum)=DMAGNETIC2_LINEA_PICTURE_NAME;
-				if (datatype==7)	
-				{
+					for (i=0;i<DMAGNETIC2_SIZE_PICNAMEBUF;i++)
+					{
+						pVMLineA->pPicnameBuf[i]=READ_INT8BE(pVM68k->memory,pVM68k->a[1]+3+i);
+					}
+					pVMLineA->pPicnameBuf[DMAGNETIC2_SIZE_PICNAMEBUF-1]=0;
+					*(pVMLineA->pPictureNum)=DMAGNETIC2_LINEA_PICTURE_NAME;
 					*pStatus|=DMAGNETIC2_ENGINE_STATUS_NEW_PICTURE_NAME;	// report the picture
+				}
+				if (datatype==10)	// a window Magnetic Windows opens (4: hints; the others: items, map, compass...)
+				{
+					pVMLineA->window_request=READ_INT8BE(pVM68k->memory,pVM68k->a[1]+3);
+					*pStatus|=DMAGNETIC2_ENGINE_STATUS_WINDOW;
 				}
 			}
 			break;
@@ -373,6 +379,11 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 					*(pVMLineA->pPictureNum)=picnum;
 					pVMLineA->pPicnameBuf[0]=0;	// the picture has a number, not a name
 			//		snprintf(pVMLineA->pPicnameBuf,DMAGNETIC2_SIZE_PICNAMEBUF,"%02d",picnum);
+				} else {
+					// mode 0 turns the picture off (the player typed GRAPHICS, say): reported as no picture
+					*pStatus|=DMAGNETIC2_ENGINE_STATUS_NEW_PICTURE_NUM;
+					*(pVMLineA->pPictureNum)=DMAGNETIC2_LINEA_NO_PICTURE;
+					pVMLineA->pPicnameBuf[0]=0;
 				}
 			}
 			break;

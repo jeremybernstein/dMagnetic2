@@ -397,6 +397,18 @@ int dMagnetic2_engine_get_gamedata(void *pHandle,unsigned char** ppData,int *pLe
 	return DMAGNETIC2_OK;
 }
 
+int dMagnetic2_engine_get_window_request(void *pHandle,int *pWindow)
+{
+	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
+	if (pThis->magic!=MAGIC)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	*pWindow=pThis->game_context.linea.window_request;
+	pThis->status_flags&=~DMAGNETIC2_ENGINE_STATUS_WINDOW;
+	return DMAGNETIC2_OK;
+}
+
 int dMagnetic2_engine_get_filename(void *pHandle,char** ppFilename)
 {
 	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;

@@ -37,6 +37,7 @@
 #define	DMAGNETIC2_ENGINE_STATUS_LOAD			(1<<6)
 #define	DMAGNETIC2_ENGINE_STATUS_RESTART		(1<<7)
 #define	DMAGNETIC2_ENGINE_STATUS_QUIT			(1<<8)
+#define	DMAGNETIC2_ENGINE_STATUS_WINDOW			(1<<9)	// Magnetic Windows asks for a window: get_window_request
 
 #define	DMAGNETIC2_SIZE_INPUTBUF		256
 #define	DMAGNETIC2_SIZE_OUTPUTBUF		4096
@@ -61,6 +62,7 @@ int dMagnetic2_engine_get_title(void* pHandle,char** ppTitle);
 int dMagnetic2_engine_get_picture_num(void* pHandle,int *pPicnum);
 int dMagnetic2_engine_get_picture_name(void* pHandle,char** ppPicname);
 int dMagnetic2_engine_get_filename(void* pHandle,char** ppFilename);
+int dMagnetic2_engine_get_window_request(void* pHandle,int *pWindow);	// 4: hints; others: items, map, compass...
 int dMagnetic2_engine_get_gamedata(void* pHandle,unsigned char** ppData,int *pLen);	// after STATUS_SAVE/LOAD: the data to write, or to fill
 int dMagnetic2_engine_save_game(void* pHandle,int *pSize,void* pContext);
 int dMagnetic2_engine_load_game(void* pHandle,int pSize,void* pContext);

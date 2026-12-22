@@ -337,6 +337,15 @@ VM68K_INST_UNLK,	//0100111001011yyy
 //                            ADD, ROXL as LSL,
 //                            ROXR as ROR
 //
+// where Magnetic 2.3's rules come from: Magnetic Scrolls' c64 interpreter (read from the Guild of Thieves' c64
+// release, 6502 code) sets the condition codes as Magnetic 2.3's early versions: MOVEQ N Z (C V kept); MOVE, to an
+// address register too, N Z with C V cleared; ADD, SUB, ADDQ, SUBQ (to an address register too) and ADDA N Z C with
+// V cleared (SUBA too); CMP N Z C (V kept). its conditions read no V: GE, LT, GT, LE are PL, MI, !(Z|N), Z|N, as Magnetic
+// 2.3's condition(). no X: ROXL works as LSL, ROXR as LSR. Magnetic 2.3's own changes are fixes for games that broke:
+// no flags for MOVEA from version 2 (Jinxter), only C for ADDQ/SUBQ to an address register from version 3
+// (Corruption), none for ADDA/SUBA (Wonderland, 2.0). dMagnetic2's conditions use N^V, as a 68000; it never differs
+// here, as no test reads a set V
+//
 // what it changes: on the walkthroughs of all ten games (8.6 million condition tests) no test reads a V that is
 // set, none reads C or V right after a MOVEQ, no instruction using X runs, and none of the 316 tests right after
 // an ADDQ/SUBQ to an address register decides otherwise under any of the three. the one difference: Magnetic 2.3's

@@ -135,6 +135,19 @@ int dMagnetic2_engine_set_random_seed(void *pHandle,unsigned int seed)
 	return DMAGNETIC2_OK;
 }
 
+// how the random generator advances on input: 0 once a line (the default), 1 for each character read, as
+// dMagnetic 0.36 and Magnetic 2.3 do (the same seed then brings the same random events as there). after set_mag
+int dMagnetic2_engine_set_random_per_char(void *pHandle,int perChar)
+{
+	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
+	if (pThis->magic!=MAGIC)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	pThis->game_context.linea.random_per_char=perChar;
+	return DMAGNETIC2_OK;
+}
+
 int dMagnetic2_engine_new_input(void *pHandle,int len,char* pInput,int *pCnt)
 {
 	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;

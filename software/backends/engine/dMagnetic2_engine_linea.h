@@ -76,6 +76,7 @@ typedef	struct _tVMLineA
 
 // persistent memory for some A0xx instructions.
 	tVM68k_slong	random_state;
+	int		random_per_char;	// advance the generator for each character read, as Magnetic 2.3 (0: once a line)
 	tVM68k_bool  random_mode;
 	tVM68k_uword	properties_offset;
 	tVM68k_uword	linef_subroutine;			// version >0

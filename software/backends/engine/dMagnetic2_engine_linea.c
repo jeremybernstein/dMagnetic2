@@ -653,6 +653,10 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 				tVM68k_uword objectnum2;
 				tProperties properties;
 
+				// the walk up the parents as Magnetic 2.3 does it: an object with flags, but none of worn,
+				// bodypart, room or hidden, leads on to its parent whatever its bit 0. stopping there skipped what
+				// the player carries inside other things: the Pawn counted less as carried, and its weight limit
+				// came later
 				found=0;
 				// go backwards from the objectnumber
 				for (objectnum1=pVM68k->d[0];objectnum1>0 && !found;objectnum1--)
@@ -660,25 +664,23 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 					objectnum2=objectnum1;
 					do
 					{
-						// search for the parent
 						retval=dMagnetic2_engine_linea_loadproperties(pVMLineA,objectnum2,&pVM68k->a[0],&properties);
+						if (properties.flags1&1) break;		// is described
+						if (properties.flags2==0)		// an ordinary object: the player's when its parent is
+						{
+							if (properties.parentobject==0) found=1;
+							break;
+						}
+						if (properties.flags2&0xcc) break;	// worn, bodypart, room or hidden
+						if (properties.parentobject==0) { found=1; break; }
 						objectnum2=properties.parentobject;
-						if ((properties.flags1&1) //is described
-							|| (properties.flags2&0xcc))	// worn, bodypart, room or hidden
-						{
-							objectnum2=0;	// break the loop
-						}
-						else if (properties.parentobject==0) found=1;
-						if (!(properties.flags2&1))
-						{
-							objectnum2=0;	// break the loop
-						}
-					} while (objectnum2);
+					} while (1);
 				}
 				// set the z-flag when the object was found. otherwise clear it.
 				pVM68k->sr&=~(1<<2);	// zflag is bit 2
 				if (found) pVM68k->sr|=(1<<2);
-				pVM68k->d[0]&=0xffff0000;
+				// before version 2, the lookup clears d0's upper word (as Magnetic 2.3, and as A0FE here)
+				pVM68k->d[0]&=(pVMLineA->version<2) ? 0x00000000 : 0xffff0000;
 				pVM68k->d[0]|=(objectnum1+1)&0xffff;	// return value
 			}
 			break;

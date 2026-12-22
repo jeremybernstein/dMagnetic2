@@ -317,6 +317,34 @@ VM68K_INST_UNLK,	//0100111001011yyy
 #define	FLAGCZCLR	(1<<5)	// when set, the c and z flag are always cleared.
 
 #define	FLAGS_ALL	(FLAGC|FLAGV|FLAGZ|FLAGN|FLAGX)
+
+// how the condition codes are set, chosen when building. three interpreters disagree in places:
+//   0  dMagnetic2's own (the default): mostly as a real 68000
+//   1  as Magnetic 2.3 (Niclas Karlsson's interpreter, the one most ports use)
+//   2  as Magnetic Scrolls' own interpreters: their ms-dos releases (one 68000 core for versions 0-3, the same in
+//      the Pawn, the Guild of Thieves, Jinxter, Corruption and Fish) and Magnetic Windows (version 4, the same
+//      rules), read from their 8086 code
+//
+//                            original (2)            dMagnetic2 (0)          Magnetic 2.3 (1)
+//   MOVEQ                    N Z, C V cleared        same                    N Z, C V kept
+//   ADDQ/SUBQ to Dn, memory  N Z C, V cleared        N Z C V                 N Z C, V cleared
+//   ADDQ/SUBQ to An          nothing changes         all, Z kept from v3     v<3 all (V cleared), v>=3 only C
+//   MOVEA                    nothing changes         same                    N Z before version 2
+//   ADD, SUB                 N Z C, V cleared        N Z C V                 N Z C, V cleared
+//   CMP                      N Z C, V cleared        N Z C V                 N Z C, V kept
+//   X                        none: ADDX works as     its own                 its own
+//                            ADD, ROXL as LSL,
+//                            ROXR as ROR
+//
+// what it changes: on the walkthroughs of all ten games (8.6 million condition tests) no test reads a V that is
+// set, none reads C or V right after a MOVEQ, no instruction using X runs, and none of the 316 tests right after
+// an ADDQ/SUBQ to an address register decides otherwise under any of the three. the one difference: Magnetic 2.3's
+// MOVEA before version 2, read by 1 test in the Pawn and 3 in the Guild of Thieves; in the Guild's boat, SING
+// URFANORE PENDRA has the thief answer "That's what you think" on Magnetic 2.3 only (the ms-dos original, as 0 and
+// 2, says nothing). so 0 stays the default
+#ifndef	DMAGNETIC2_FLAGS_AS
+#define	DMAGNETIC2_FLAGS_AS	0
+#endif
 #define	FLAGS_LOGIC	(FLAGZ|FLAGN|FLAGCZCLR)
 
 

@@ -56,7 +56,8 @@ int dMagnetic2_engine_linea_newchar(tVMLineA* pVMLineA,unsigned char c,unsigned 
 			// The sliding puzzle ends with the phrase "As the blocks slide into their final position". Or with two newlines.
 			pVMLineA->jinxterslide=0;
 		}
-	} else if (c==0x5e && pVMLineA->lastchar==0x2d) {
+	} else if (c==0x5e && pVMLineA->lastchar==0x2d && textlevel>=2 && pVMLineA->pTextBuf[textlevel-2]==':') {
+		// ":-" (Jinxter's "look something like this:-"), not any "-": Fish's terminal prompts end in one
 		pVMLineA->jinxterslide=1;
 	}
 	
@@ -105,9 +106,17 @@ int dMagnetic2_engine_linea_newchar(tVMLineA* pVMLineA,unsigned char c,unsigned 
 		// the caracter 0xff makes the next one upper case.
 		// after a second newline comes a capital letter.
 		// the special marker '@' is either an end marker, or must be substituted by an 's', so that "He thank@ you", and "It contain@ a key" become gramatically correct.
-		if (!(pVMLineA->jinxterslide))
+		if (c2==0x08 && !flag_headline)	// the games take a character back ("jeans, \b\b and"), as Magnetic 2.3 lets them
 		{
-			if (c2==9 || c2=='_') c2=' ';
+			if (textlevel>0) textlevel--;
+			pVMLineA->lastchar=textlevel>0 ? pVMLineA->pTextBuf[textlevel-1] : 0;
+		}
+		else if (!(pVMLineA->jinxterslide))
+		{
+			// tabs stay, as Magnetic 2.3 sends them (Wonderland's jury roster, the status line's score)
+			if (c2=='_') c2=' ';
+			// version 4 lines start without the space after a line break, as Magnetic 2.3 prints them
+			if (c2==' ' && pVMLineA->lastchar==0x0a && pVMLineA->version>=4 && !flag_headline) return DMAGNETIC2_OK;
 			if (flag_headline && (c2==0x5f || c2==0x40)) c2=' ';	// in a headline, those are the control codes for a space.
 			if (c2==0x40) 	// '@' is a special character
 			{
@@ -115,14 +124,15 @@ int dMagnetic2_engine_linea_newchar(tVMLineA* pVMLineA,unsigned char c,unsigned 
 				else c2='s';						// otherwise it must be substituted for an 's'. One example would be "It contain@ a key".
 			}
 			if (c2==0x5e || c2==0x7e) c2=0x0a;	// ~ or ^ is actually a line feed.
-			if (c2==0x0a && pVMLineA->lastchar==0x0a) 	// after two consequitive newlines comes a capital letter.
+			if (c2==0x0a) 	// a capital after every newline, as Magnetic 2.3 (not only after two)
 			{
 				pVMLineA->capital=1;
 			}
-			if (c2=='.' || c2=='!' || c2==':' || c2=='?')	// a sentence is ending.
+			if (c2=='.' || c2=='!' || c2=='?')	// a sentence is ending. not at ':', as Magnetic 2.3
 			{
 				pVMLineA->capital=1;
 			}
+			if (c2=='"') pVMLineA->capital=0;	// speech ends, the sentence goes on ("...?" and without), as Magnetic 2.3
 			if (((c2>='a' && c2<='z') || (c2>='A' && c2<='Z')) && (pVMLineA->capital||flag_headline)) 	// the first letter must be written as uppercase. As well as the headline.
 			{
 				pVMLineA->capital=0;	// ONLY the first character
@@ -131,7 +141,7 @@ int dMagnetic2_engine_linea_newchar(tVMLineA* pVMLineA,unsigned char c,unsigned 
 			//newline=0;
 			if (
 					(pVMLineA->lastchar=='.' || pVMLineA->lastchar=='!' || pVMLineA->lastchar==':' || pVMLineA->lastchar=='?'|| pVMLineA->lastchar==',' || pVMLineA->lastchar==';') 	// a sentence as ended
-					&&  ((c2>='A' && c2<='Z') ||(c2>='a' && c2<='z') ||(c2>='0' && c2<='9'))) 	// and a new one is beginning.
+					&&  ((c2>='A' && c2<='Z') ||(c2>='a' && c2<='z'))) 	// and a new one is beginning. not before a digit ("Version 1.10", "1988,1990"), as Magnetic 2.3
 			{
 				// after those letters comes an extra space.otherwise,it would look weird.
 				if (flag_headline) 
@@ -145,14 +155,11 @@ int dMagnetic2_engine_linea_newchar(tVMLineA* pVMLineA,unsigned char c,unsigned 
 					}
 				}
 			}
-			if (textlevel>0 && pVMLineA->lastchar==' ' && (c2==',' || c2==';' || c2=='.' || c2=='!'))	// there have been some glitches with extra spaces, right before a komma. which , as you can see , looks weird.
-			{
-				textlevel--;
-			}
+			// a space before , ; . ! stays, as Magnetic 2.3 prints it ("into ... gold")
 			if (	//allow multiple spaces in certain scenarios
 					flag_headline || pVMLineA->lastchar!=' ' || c2!=' ')	// combine multiple spaces into a single one.
 			{
-				if (c2==0x0a || (c2>=32 && c2<127 && c2!='@')) 
+				if (c2==0x0a || c2==9 || (c2>=32 && c2<127 && c2!='@')) 
 				{
 					if (flag_headline) 
 					{

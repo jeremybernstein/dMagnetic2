@@ -456,6 +456,7 @@ int dMagnetic2_engine_vm68k_singlestep(tVM68k* pVM68k,tVM68k_uword opcode)
 		case VM68K_INST_SUBQ:
 			{
 				tVM68k_sbyte quick;
+				tVM68k_bool version3_workaround;
 				retval=dMagnetic2_engine_vm68k_resolve_ea(pVM68k,&next,datatype,addrmode,reg2,VM68K_LEGAL_ALTERABLEADRESSING,&ea);
 				if (retval==VM68K_OK) retval=dMagnetic2_engine_vm68k_fetchoperand(pVM68k,1,datatype,ea,&operand2);
 				quick=reg1;
@@ -467,18 +468,9 @@ int dMagnetic2_engine_vm68k_singlestep(tVM68k* pVM68k,tVM68k_uword opcode)
 				} else {
 					result=operand2+operand1;
 				}
-				// the flags as Magnetic 2.3 sets them: the carry always, N and Z from the result and V cleared;
-				// from version 3 on, into an address register, N, Z, V and X are left as they were
-				{
-					tVM68k_next before=next;
-					if (retval==VM68K_OK) retval=dMagnetic2_engine_vm68k_calculateflags2(&next,FLAGS_ALL,instruction,datatype,operand1,operand2,result);
-					if (pVM68k->version>=3 && addrmode==1)
-					{
-						next.zflag=before.zflag;next.nflag=before.nflag;next.vflag=before.vflag;next.xflag=before.xflag;
-					} else {
-						next.vflag=0;
-					}
-				}
+				version3_workaround=next.zflag;		// starting with version 3, the z-flag needed to be preserved. this was an inconsistency in the original engine, that just stuck.
+				if (retval==VM68K_OK) retval=dMagnetic2_engine_vm68k_calculateflags2(&next,FLAGS_ALL,instruction,datatype,operand1,operand2,result);
+				if ((pVM68k->version>=3)  && (instruction==VM68K_INST_ADDQ)) next.zflag=version3_workaround;
 				if (retval==VM68K_OK && instruction!=VM68K_INST_CMPI) retval=dMagnetic2_engine_vm68k_storeresult(pVM68k,&next,datatype,ea,result);
 			}
 			break;
@@ -506,12 +498,8 @@ int dMagnetic2_engine_vm68k_singlestep(tVM68k* pVM68k,tVM68k_uword opcode)
 
 				data=opcode&0xff;
 				result=(tVM68k_slong)data;
-				// only N and Z, C and V stay (as Magnetic 2.3)
-				{
-					tVM68k_bool cflag=next.cflag,vflag=next.vflag;
-					retval=dMagnetic2_engine_vm68k_calculateflags(&next,FLAGS_LOGIC,datatype2,0,0,result);
-					next.cflag=cflag;next.vflag=vflag;
-				}
+				retval=dMagnetic2_engine_vm68k_calculateflags(&next,FLAGS_LOGIC,datatype2,0,0,result);
+				next.cflag=next.vflag=0;
 				if (retval==VM68K_OK) retval=dMagnetic2_engine_vm68k_storeresult(pVM68k,&next,datatype2,DATAREGADDR(reg1),result);
 			}
 			break;
@@ -597,9 +585,7 @@ int dMagnetic2_engine_vm68k_singlestep(tVM68k* pVM68k,tVM68k_uword opcode)
 				// TODO: I had a problem here, when the addrmode was 7/4 and the size was BYTE. lets see what happens.
 				if (retval==VM68K_OK) retval=dMagnetic2_engine_vm68k_resolve_ea(pVM68k,&next,datatype2,addrmode_dest,reg1,(instruction==VM68K_INST_MOVE)?VM68K_LEGAL_DATAALTERATE:VM68K_LEGAL_ALL,&ea_dest);
 				if (retval==VM68K_OK) result=operand2;
-				// before version 2 MOVEA sets the flags too (as Magnetic 2.3): the Pawn and the Guild of Thieves
-				// branch on them
-				if (retval==VM68K_OK && (instruction!=VM68K_INST_MOVEA || pVM68k->version<2)) retval=dMagnetic2_engine_vm68k_calculateflags(&next,FLAGS_LOGIC,datatype2,0,operand2,result);
+				if (retval==VM68K_OK && instruction!=VM68K_INST_MOVEA) retval=dMagnetic2_engine_vm68k_calculateflags(&next,FLAGS_LOGIC,datatype2,0,operand2,result);
 
 				if (retval==VM68K_OK) retval=dMagnetic2_engine_vm68k_storeresult(pVM68k,&next,datatype2,ea_dest,result);
 			}

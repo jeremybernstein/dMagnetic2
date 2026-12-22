@@ -148,6 +148,19 @@ int dMagnetic2_engine_set_random_per_char(void *pHandle,int perChar)
 	return DMAGNETIC2_OK;
 }
 
+// how 0xa0f9 counts what the player carries: 0 as dMagnetic (the default), 1 as Magnetic 2.3, which counts what
+// is inside other things too (the weight limits come sooner). after set_mag
+int dMagnetic2_engine_set_carried_as_magnetic23(void *pHandle,int on)
+{
+	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
+	if (pThis->magic!=MAGIC)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	pThis->game_context.linea.carried_as_magnetic23=on;
+	return DMAGNETIC2_OK;
+}
+
 int dMagnetic2_engine_new_input(void *pHandle,int len,char* pInput,int *pCnt)
 {
 	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;

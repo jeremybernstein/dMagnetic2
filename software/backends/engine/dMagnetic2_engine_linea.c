@@ -140,6 +140,7 @@ int dMagnetic2_engine_linea_link_communication(tVMLineA* pVMLineA,
 
 	pVMLineA->random_state=12345;
 	pVMLineA->random_per_char=0;
+	pVMLineA->carried_as_magnetic23=0;
 
 	return DMAGNETIC2_OK;
 }
@@ -656,10 +657,10 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 				tVM68k_uword objectnum2;
 				tProperties properties;
 
-				// the walk up the parents as Magnetic 2.3 does it: an object with flags, but none of worn,
-				// bodypart, room or hidden, leads on to its parent whatever its bit 0. stopping there skipped what
-				// the player carries inside other things: the Pawn counted less as carried, and its weight limit
-				// came later
+				// with carried_as_magnetic23, the walk up the parents as Magnetic 2.3 does it: an object with flags,
+				// but none of worn, bodypart, room or hidden, leads on to its parent whatever its bit 0. the other
+				// walk stops there, so what the player carries inside other things isn't counted: the Pawn counts
+				// less as carried, and its weight limit comes later
 				found=0;
 				// go backwards from the objectnumber
 				for (objectnum1=pVM68k->d[0];objectnum1>0 && !found;objectnum1--)
@@ -669,13 +670,20 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 					{
 						retval=dMagnetic2_engine_linea_loadproperties(pVMLineA,objectnum2,&pVM68k->a[0],&properties);
 						if (properties.flags1&1) break;		// is described
-						if (properties.flags2==0)		// an ordinary object: the player's when its parent is
+						if (pVMLineA->carried_as_magnetic23)
 						{
-							if (properties.parentobject==0) found=1;
-							break;
+							if (properties.flags2==0)		// an ordinary object: the player's when its parent is
+							{
+								if (properties.parentobject==0) found=1;
+								break;
+							}
+							if (properties.flags2&0xcc) break;	// worn, bodypart, room or hidden
+							if (properties.parentobject==0) { found=1; break; }
+						} else {
+							if (properties.flags2&0xcc) break;	// worn, bodypart, room or hidden
+							if (properties.parentobject==0) { found=1; break; }
+							if (!(properties.flags2&1)) break;
 						}
-						if (properties.flags2&0xcc) break;	// worn, bodypart, room or hidden
-						if (properties.parentobject==0) { found=1; break; }
 						objectnum2=properties.parentobject;
 					} while (1);
 				}

@@ -1,8 +1,9 @@
 // BSD 2-Clause License, as the rest of dMagnetic2
 //
 // a game's text for a list of commands, for comparing interpreters on whole walkthroughs:
-//   engine_transcript.app GAME.mag COMMANDS.txt [SEED [PERCHAR]]
-// PERCHAR 1: the random generator advanced for each character read, as Magnetic 2.3
+//   engine_transcript.app GAME.mag COMMANDS.txt [SEED [PERCHAR [CARRIED]]]
+// PERCHAR 1: the random generator advanced for each character read, as Magnetic 2.3; CARRIED 1: what the player
+// carries counted as Magnetic 2.3 does
 // prints the game's text, and "@@<n>: <command>" before each command it reads
 
 #include <stdio.h>
@@ -23,7 +24,7 @@ int main(int argc,char** argv)
 	int ncmd=0;
 	if (argc<3)
 	{
-		fprintf(stderr,"please run with %s INPUT.mag COMMANDS.txt [SEED [PERCHAR]]\n",argv[0]);
+		fprintf(stderr,"please run with %s INPUT.mag COMMANDS.txt [SEED [PERCHAR [CARRIED]]]\n",argv[0]);
 		return 1;
 	}
 	f=fopen(argv[1],"rb");
@@ -38,6 +39,7 @@ int main(int argc,char** argv)
 	dMagnetic2_engine_set_mag(handle,magbuf);
 	if (argc>3) dMagnetic2_engine_set_random_seed(handle,(unsigned int)atol(argv[3]));
 	if (argc>4) dMagnetic2_engine_set_random_per_char(handle,atoi(argv[4]));
+	if (argc>5) dMagnetic2_engine_set_carried_as_magnetic23(handle,atoi(argv[5]));
 	for (;;)
 	{
 		dMagnetic2_engine_process(handle,0,&status);

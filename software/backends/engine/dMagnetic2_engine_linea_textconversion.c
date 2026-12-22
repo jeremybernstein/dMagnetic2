@@ -132,6 +132,9 @@ int dMagnetic2_engine_linea_newchar(tVMLineA* pVMLineA,unsigned char c,unsigned 
 			{
 				pVMLineA->capital=1;
 			}
+			// a closing quote: from version 4 (magnetic windows) the sentence goes on ("...?" he asks); before, the
+			// capital stays ("...?" He asks). as magnetic scrolls' ms-dos interpreters print them
+			if (c2=='"' && pVMLineA->version>=4) pVMLineA->capital=0;
 			if (((c2>='a' && c2<='z') || (c2>='A' && c2<='Z')) && (pVMLineA->capital||flag_headline)) 	// the first letter must be written as uppercase. As well as the headline.
 			{
 				pVMLineA->capital=0;	// ONLY the first character

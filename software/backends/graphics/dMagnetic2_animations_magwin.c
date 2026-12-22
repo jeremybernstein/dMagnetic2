@@ -401,10 +401,16 @@ int dMagnetic2_animations_magwin_isanimation(tdMagnetic2_animations_handle *pThi
 			pThis->offset=READ_INT32LE(pThis->pGfxBuf,idx);	idx+=DIR_BYTES_OFFSET;	
 			pThis->length=READ_INT32LE(pThis->pGfxBuf,idx);	idx+=DIR_BYTES_LENGTH;
 
-			magic=READ_INT32LE(pThis->pGfxBuf,pThis->offset+pThis->length-4);
-			if (magic==0x5ed0)	// static pictures end with this magic value
+			// an entry that doesn't fit inside the file isn't one to read
+			if (pThis->offset<0 || pThis->length<4 || pThis->offset>pThis->gfxsize || pThis->length>pThis->gfxsize-pThis->offset)
 			{
 				match=0;
+			} else {
+				magic=READ_INT32LE(pThis->pGfxBuf,pThis->offset+pThis->length-4);
+				if (magic==0x5ed0)	// static pictures end with this magic value
+				{
+					match=0;
+				}
 			}
 		} else {
 			idx+=DIR_BYTES_ENTRY;
@@ -457,18 +463,23 @@ int dMagnetic2_animations_magwin_start(tdMagnetic2_animations_handle *pThis,char
 	memset(pThis->drawChain,0,sizeof(pThis->drawChain));
 
 	//	
+	// every read below stays inside the picture's own entry: its counts come from the file
+	#define	ANIM_FITS(n)	(idx>=pThis->offset && (idx+(n))<=(pThis->offset+pThis->length))
 	idx=pThis->offset;      // this has been initialized within the "isanimation()" function
 	idx+=TREESIZE;          // skip the tree at the beginning                                       
 	idx+=(NUM_COLORS*2)+4;          // skip the RGB values (encoded as 2 bytes), and a magic number 
 
+	if (!ANIM_FITS(8)) goto invalid;
 	blocksize=READ_INT16LE(pThis->pGfxBuf,idx+6);
 	idx+=blocksize+8;
 
 	// afterwards, there are n cels
+	if (!ANIM_FITS(4)) goto invalid;
 	pThis->celnum=READ_INT16LE(pThis->pGfxBuf,idx+2);
 	idx+=4;                      
 	for (j=0;j<pThis->celnum;j++)
 	{
+		if (!ANIM_FITS(8)) goto invalid;
 		blocksize=READ_INT16LE(pThis->pGfxBuf,idx+6);
 		idx+=blocksize+8;
 	}
@@ -476,12 +487,15 @@ int dMagnetic2_animations_magwin_start(tdMagnetic2_animations_handle *pThis,char
 	// let the animations begin 
 	//
 //	pThis->animation_offset=idx;
+	if (!ANIM_FITS(4)) goto invalid;
 	pThis->animation_num=READ_INT16LE(pThis->pGfxBuf,idx);
 	idx+=4;
+	if (pThis->animation_num>MAXANIMATIONS) goto invalid;
 
 	for (j=0;j<pThis->animation_num;j++)
 	{
 		int steps;
+		if (!ANIM_FITS(4)) goto invalid;
 		pThis->animations_offset[j]=idx;
 		steps=READ_INT16LE(pThis->pGfxBuf,idx);
 		idx+=2;			// TODO: What am I skipping here?
@@ -493,19 +507,22 @@ int dMagnetic2_animations_magwin_start(tdMagnetic2_animations_handle *pThis,char
 
 	// we have reached the beginning of the list of commands for the animations
 	pThis->cmd_offset=idx;
+	if (!ANIM_FITS(2)) goto invalid;
 	cmdsize=READ_INT16LE(pThis->pGfxBuf,idx);	idx+=2;
 	pThis->cmd_num=0;
 	while (cmdsize>0 && pThis->cmd_num<MAXCMDS)
 	{
 		int cmd;
+		if (!ANIM_FITS(1)) goto invalid;
 		pThis->cmd_ptr[pThis->cmd_num]=idx;
 		pThis->cmd_num++;
 		cmd=pThis->pGfxBuf[idx];
 		if (cmd>=0 && cmd<7)
 		{
 			idx+=dMagnetic2_animations_cmdlen[cmd];
+			cmdsize--;	// a count of commands, as dMagnetic 0.36 reads it
 		} else {
-			return DMAGNETIC2_INVALID_ANIMATION;	// illegal cmd found: parser error
+			goto invalid;	// illegal cmd found: parser error
 		}
 	}
 	pThis->cmd_idx=0;	// when the frames are about to be rendered, start the list of commands at the very beginning
@@ -513,6 +530,15 @@ int dMagnetic2_animations_magwin_start(tdMagnetic2_animations_handle *pThis,char
 
 	pThis->framecnt=0;	// 0 frame have been rendered
 	return DMAGNETIC2_OK;	
+
+invalid:
+	// not one this parser can play: the picture stays a still one
+	#undef	ANIM_FITS
+	pThis->cmd_num=0;
+	pThis->animation_num=0;
+	pThis->celnum=0;
+	*pIsAnimation=0;
+	return DMAGNETIC2_INVALID_ANIMATION;
 }
 // TODO: check if there is a valid animation
 int dMagnetic2_animations_magwin_render_frame(tdMagnetic2_animations_handle *pThis,int *pIsLast,tdMagnetic2_canvas_small *pSmall,tdMagnetic2_canvas_large *pLarge)

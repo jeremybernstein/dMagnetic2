@@ -138,6 +138,10 @@ int dMagnetic2_graphics_decode_by_picname(void *pHandle,char* picname,tdMagnetic
 	}
 	// check if there is an animation available under this name
 	retval=dMagnetic2_animations_magwin_start(&(pThis->hAnimations),picname,pIsAnimation);
+	if (retval==DMAGNETIC2_INVALID_ANIMATION)
+	{
+		retval=DMAGNETIC2_OK;	// the picture itself is fine: shown still
+	}
 	return retval;
 }
 int dMagnetic2_graphics_animation_nxtframe(void* pHandle,int *pIsLast,tdMagnetic2_canvas_small *pSmall,tdMagnetic2_canvas_large *pLarge)

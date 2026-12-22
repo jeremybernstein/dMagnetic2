@@ -55,8 +55,12 @@ int dMagnetic2_gfxloader_gfx1(unsigned char* gfxbuf,int gfxsize,int picnum,tdMag
 
 	retval=0;
 	picnum&=0xffff;
+	if (8+4*picnum+4>gfxsize)
+	{
+		return DMAGNETIC2_ERROR_WRONG_PICTUREFORMAT;	// past the index
+	}
 	picoffs=READ_INT32BE(gfxbuf,8+4*picnum);	// the .gfx file starts with the index pointers to the actual picture data.
-	if (picoffs==0x00000000 || picoffs>gfxsize)
+	if (picoffs<=0 || picoffs>gfxsize-0x42)
 	{
 		retval=DMAGNETIC2_ERROR_WRONG_PICTUREFORMAT;	// the picture number was not correct
 		return retval;
@@ -78,6 +82,10 @@ int dMagnetic2_gfxloader_gfx1(unsigned char* gfxbuf,int gfxsize,int picnum,tdMag
 	// bytes 0x42+tablesize..0x42+tablesize+datasize: bitstream
 	curpixel=0;
 	width=READ_INT16BE(gfxbuf,picoffs+4)-READ_INT16BE(gfxbuf,picoffs+2);
+	if (width<=0 || width>DMAGNETIC2_GRAPHICS_MAX_WIDTH || READ_INT16BE(gfxbuf,picoffs+6)<=0 || READ_INT16BE(gfxbuf,picoffs+6)>DMAGNETIC2_GRAPHICS_MAX_HEIGHT)
+	{
+		return DMAGNETIC2_ERROR_WRONG_PICTUREFORMAT;	// not a picture's header
+	}
 	for (i=0;i<width;i++)
 	{
 		xorbuf[i]=0;
@@ -225,6 +233,10 @@ int dMagnetic2_gfxloader_gfx2(unsigned char* gfxbuf,int gfxsize,char* picname,td
 			offset=READ_INT32BE(gfxbuf,i+6+8);		// this is the offset from the beginning of the gfxbuf
 		}
 	}
+	if (!found || offset<0 || offset>gfxsize-48)
+	{
+		return DMAGNETIC2_ERROR_WRONG_PICTUREFORMAT;	// no picture of that name
+	}
 	// TODO: sanity check. is length-48==height*width/2?
 	if (found && offset!=-1)
 	{
@@ -273,14 +285,15 @@ int dMagnetic2_gfxloader_gfx2(unsigned char* gfxbuf,int gfxsize,char* picname,td
 		width=READ_INT16LE(gfxbuf,offset+42);
 		height=READ_INT16LE(gfxbuf,offset+44);
 
-		if (width>DMAGNETIC2_GRAPHICS_MAX_WIDTH)
+		if (width<=0 || height<=0 || width>DMAGNETIC2_GRAPHICS_MAX_WIDTH || height>DMAGNETIC2_GRAPHICS_MAX_HEIGHT
+			|| datasize<0 || offset<0 || offset+48+datasize>gfxsize)
 		{
 			retval=DMAGNETIC2_ERROR_WRONG_PICTUREFORMAT;
 			return retval;
 		}
 
 		// animmagic=READ_INT16LE(gfx2buf,offset+48+data_size);
-		lumpsize=datasize/(height/4);	// datasize=size of the picture. height: number of lines. thus: datasize/height=number of bytes per line. there are 4 lumps of bits per line.
+		lumpsize=datasize/height/4;	// datasize=size of the picture. height: number of lines. thus: datasize/height=number of bytes per line. there are 4 lumps of bits per line.
 		pixidx=0;
 		for (y=0;y<height;y++)
 		{

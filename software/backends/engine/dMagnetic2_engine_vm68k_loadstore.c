@@ -243,7 +243,8 @@ int dMagnetic2_engine_vm68k_calculateflags(tVM68k_next* pNext,tVM68k_ubyte flagm
 	if (flagmask&FLAGN) pNext->nflag=(result>>(msb-1))&1;
 //	if (flagmask&FLAGV) pNext->vflag=((operand1^operand2^result)>>(msb-1))&1;
 	//if (flagmask&FLAGV) pNext->vflag=((~(operand1^operand2)^result)>>(msb-1))&1;
-	if (flagmask&FLAGV) pNext->vflag=((res>maxval)||(res<minval));
+	// no overflow flag: only the CCR instructions set V (as Magnetic 2.3)
+	(void)maxval;(void)minval;(void)res;
 	if (flagmask&FLAGX) pNext->xflag=pNext->cflag;
 	if (flagmask&FLAGCZCLR) {pNext->cflag=0;pNext->vflag=0;}
 
@@ -274,7 +275,7 @@ int dMagnetic2_engine_vm68k_calculateflags2(tVM68k_next* pNext,tVM68k_ubyte flag
 //              sr[1] <= (`Sm & `Dm & ~`Rm) | (~`Sm & ~`Dm & `Rm);
 			pNext->cflag=(msb1&msb2)|((!msbres)&msb2)|(msb1&(!msbres));
 			pNext->xflag=pNext->cflag;
-			pNext->vflag=(msb1&msb2&(!msbres))|((!msb1)&(!msb2)&msbres);
+			pNext->vflag=0;	// no overflow flag, see calculateflags
 			break;
 		case VM68K_INST_SUB:
 		case VM68K_INST_SUBA:
@@ -285,7 +286,7 @@ int dMagnetic2_engine_vm68k_calculateflags2(tVM68k_next* pNext,tVM68k_ubyte flag
 //                   sr[1] <= (~`Sm & `Dm & ~`Rm) | (`Sm & ~`Dm & `Rm);
 			pNext->cflag=(msb1&(!msb2))|(msbres&(!msb2))|(msb1&msbres);
 			pNext->xflag=pNext->cflag;
-			pNext->vflag=((!msb1)&msb2&(!msbres))|(msb1&(!msb2)&msbres);
+			pNext->vflag=0;	// no overflow flag, see calculateflags
 			break;
 
 		case VM68K_INST_CMP:
@@ -295,7 +296,7 @@ int dMagnetic2_engine_vm68k_calculateflags2(tVM68k_next* pNext,tVM68k_ubyte flag
 //                   sr[0] <= (`Sm & ~`Dm) | (`Rm & ~`Dm) | (`Sm & `Rm);
 //                   sr[1] <= (~`Sm & `Dm & ~`Rm) | (`Sm & ~`Dm & `Rm);
 			pNext->cflag=(msb1&(!msb2))|(msbres&(!msb2))|(msb1&msbres);
-			pNext->vflag=((!msb1)&msb2&(!msbres))|(msb1&(!msb2)&msbres);
+			// V as it was (as Magnetic 2.3)
 			break;
 
 		case VM68K_INST_AND:

@@ -4,11 +4,14 @@
 //   engine_transcript.app GAME.mag COMMANDS.txt [SEED [PERCHAR [CARRIED]]]
 // PERCHAR 1: the random generator advanced for each character read, as Magnetic 2.3; CARRIED 1: what the player
 // carries counted as Magnetic 2.3 does
+// ROUNDTRIP 1 (a 6th argument): at each input the state goes out, a new engine starts and takes it back (as a
+// game continued later); saves and loads the game asks for go to files of their names
 // prints the game's text, and "@@<n>: <command>" before each command it reads
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "dMagnetic2_errorcodes.h"
 #include "dMagnetic2_engine.h"
 
 static unsigned char magbuf[1<<20];
@@ -40,6 +43,7 @@ int main(int argc,char** argv)
 	if (argc>3) dMagnetic2_engine_set_random_seed(handle,(unsigned int)atol(argv[3]));
 	if (argc>4) dMagnetic2_engine_set_random_per_char(handle,atoi(argv[4]));
 	if (argc>5) dMagnetic2_engine_set_carried_as_magnetic23(handle,atoi(argv[5]));
+	int roundtrip=(argc>6) && atoi(argv[6]);
 	for (;;)
 	{
 		dMagnetic2_engine_process(handle,0,&status);
@@ -49,6 +53,22 @@ int main(int argc,char** argv)
 			dMagnetic2_engine_get_text(handle,&pText);
 			fputs(pText,stdout);
 		}
+		if (status&(DMAGNETIC2_ENGINE_STATUS_SAVE|DMAGNETIC2_ENGINE_STATUS_LOAD))
+		{
+			char *pName;
+			unsigned char *pData;
+			int len;
+			FILE *g;
+			dMagnetic2_engine_get_gamedata(handle,&pData,&len);
+			dMagnetic2_engine_get_filename(handle,&pName);
+			g=fopen(pName[0]?pName:"default.sav",(status&DMAGNETIC2_ENGINE_STATUS_SAVE)?"wb":"rb");
+			if (g!=NULL)
+			{
+				if (status&DMAGNETIC2_ENGINE_STATUS_SAVE) fwrite(pData,1,len,g); else fread(pData,1,len,g);
+				fclose(g);
+			}
+			continue;
+		}
 		if (status&(DMAGNETIC2_ENGINE_STATUS_QUIT|DMAGNETIC2_ENGINE_STATUS_RESTART))
 		{
 			printf("\n@@END\n");
@@ -57,6 +77,21 @@ int main(int argc,char** argv)
 		if (status&DMAGNETIC2_ENGINE_STATUS_WAITING_FOR_INPUT)
 		{
 			int cnt;
+			if (roundtrip)
+			{
+				static unsigned char *state;
+				int size;
+				dMagnetic2_engine_get_state(handle,&size,NULL);
+				if (state==NULL) state=malloc(size);
+				dMagnetic2_engine_get_state(handle,&size,state);
+				dMagnetic2_engine_init(handle);
+				dMagnetic2_engine_set_mag(handle,magbuf);
+				if (dMagnetic2_engine_set_state(handle,size,state)!=DMAGNETIC2_OK)
+				{
+					printf("\n@@STATE REFUSED\n");
+					return 1;
+				}
+			}
 			if (fgets(line,sizeof(line)-1,cmds)==NULL)
 			{
 				printf("\n@@EOF\n");

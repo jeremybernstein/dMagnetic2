@@ -61,12 +61,17 @@ int dMagnetic2_engine_get_title(void* pHandle,char** ppTitle);
 int dMagnetic2_engine_get_picture_num(void* pHandle,int *pPicnum);
 int dMagnetic2_engine_get_picture_name(void* pHandle,char** ppPicname);
 int dMagnetic2_engine_get_filename(void* pHandle,char** ppFilename);
+int dMagnetic2_engine_get_gamedata(void* pHandle,unsigned char** ppData,int *pLen);	// after STATUS_SAVE/LOAD: the data to write, or to fill
 int dMagnetic2_engine_save_game(void* pHandle,int *pSize,void* pContext);
 int dMagnetic2_engine_load_game(void* pHandle,int pSize,void* pContext);
 
 // API functions for configuration
 int dMagnetic2_engine_configure(void* pHandle,int* todo);
 int dMagnetic2_engine_set_random_seed(void *pHandle,unsigned int seed);	// after set_mag
+int dMagnetic2_engine_get_random_seed(void *pHandle,unsigned int *pSeed);
+// a running game's state (undo, continuing later): pBuf NULL gives the size. into an engine with the same game
+int dMagnetic2_engine_get_state(void *pHandle,int *pSize,void *pBuf);
+int dMagnetic2_engine_set_state(void *pHandle,int size,void *pBuf);
 int dMagnetic2_engine_set_random_per_char(void *pHandle,int perChar);	// after set_mag: 1 as Magnetic 2.3
 int dMagnetic2_engine_set_carried_as_magnetic23(void *pHandle,int on);	// after set_mag: 1 as Magnetic 2.3
 int dMagnetic2_engine_get_regs(void* pHandle,unsigned int* pPcr,unsigned int* pSr,unsigned int *pAregs,unsigned int *pDregs);

@@ -161,6 +161,134 @@ int dMagnetic2_engine_set_carried_as_magnetic23(void *pHandle,int on)
 	return DMAGNETIC2_OK;
 }
 
+// the state a running game changes, for undo and for continuing later: the virtual machine, what line A keeps
+// between instructions, the status and the picture. what set_mag reads from the game file isn't in it, so a state
+// goes back into an engine with the same game. in this build's layout: not for another build or machine
+#define	STATE_MAGIC	0x64537431	// "dSt1"
+typedef struct _tdMagnetic2_engine_state
+{
+	unsigned int magic;
+	int size;
+	tVM68k vm68k;
+	char lastchar;
+	int headlineflagged;
+	int capital;
+	int jinxterslide;
+	tVM68k_slong random_state;
+	int random_per_char;
+	int carried_as_magnetic23;
+	tVM68k_bool random_mode;
+	tVM68k_uword properties_offset;		// these the game sets with its own instructions as it starts
+	tVM68k_uword linef_subroutine;
+	tVM68k_uword linef_tab;
+	tVM68k_uword linef_tabsize;
+	tVM68k_uword properties_tab;
+	tVM68k_uword properties_size;
+	tVM68k_slong interrupted_byteidx;
+	tVM68k_ubyte interrupted_bitidx;
+	int input_level;
+	int input_used;
+	unsigned int status_flags;
+	int picturenum;
+	char picnamebuf[DMAGNETIC2_SIZE_PICNAMEBUF+1];
+} tdMagnetic2_engine_state;
+
+// pBuf NULL: only the size
+int dMagnetic2_engine_get_state(void *pHandle,int *pSize,void *pBuf)
+{
+	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
+	tdMagnetic2_engine_state* pState=(tdMagnetic2_engine_state*)pBuf;
+	tVMLineA* pLineA;
+	if (pThis->magic!=MAGIC)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	*pSize=sizeof(tdMagnetic2_engine_state);
+	if (pState==NULL) return DMAGNETIC2_OK;
+	pLineA=&(pThis->game_context.linea);
+	memset(pState,0,sizeof(tdMagnetic2_engine_state));
+	pState->magic=STATE_MAGIC;
+	pState->size=sizeof(tdMagnetic2_engine_state);
+	memcpy(&(pState->vm68k),&(pThis->game_context.vm68k),sizeof(tVM68k));
+	pState->lastchar=pLineA->lastchar;
+	pState->headlineflagged=pLineA->headlineflagged;
+	pState->capital=pLineA->capital;
+	pState->jinxterslide=pLineA->jinxterslide;
+	pState->random_state=pLineA->random_state;
+	pState->random_per_char=pLineA->random_per_char;
+	pState->carried_as_magnetic23=pLineA->carried_as_magnetic23;
+	pState->random_mode=pLineA->random_mode;
+	pState->properties_size=pLineA->properties_size;
+	pState->properties_tab=pLineA->properties_tab;
+	pState->linef_tabsize=pLineA->linef_tabsize;
+	pState->linef_tab=pLineA->linef_tab;
+	pState->linef_subroutine=pLineA->linef_subroutine;
+	pState->properties_offset=pLineA->properties_offset;
+	pState->interrupted_byteidx=pLineA->interrupted_byteidx;
+	pState->interrupted_bitidx=pLineA->interrupted_bitidx;
+	pState->input_level=pLineA->input_level;
+	pState->input_used=pLineA->input_used;
+	pState->status_flags=pThis->status_flags;
+	pState->picturenum=pThis->picturenum;
+	memcpy(pState->picnamebuf,pThis->picnamebuf,sizeof(pState->picnamebuf));
+	return DMAGNETIC2_OK;
+}
+
+int dMagnetic2_engine_set_state(void *pHandle,int size,void *pBuf)
+{
+	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
+	tdMagnetic2_engine_state* pState=(tdMagnetic2_engine_state*)pBuf;
+	tVMLineA* pLineA;
+	if (pThis->magic!=MAGIC)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	if (pState==NULL || size!=(int)sizeof(tdMagnetic2_engine_state) || pState->magic!=STATE_MAGIC || pState->size!=size
+		|| pState->vm68k.version!=pThis->game_context.vm68k.version)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	pLineA=&(pThis->game_context.linea);
+	memcpy(&(pThis->game_context.vm68k),&(pState->vm68k),sizeof(tVM68k));
+	pLineA->lastchar=pState->lastchar;
+	pLineA->headlineflagged=pState->headlineflagged;
+	pLineA->capital=pState->capital;
+	pLineA->jinxterslide=pState->jinxterslide;
+	pLineA->random_state=pState->random_state;
+	pLineA->random_per_char=pState->random_per_char;
+	pLineA->carried_as_magnetic23=pState->carried_as_magnetic23;
+	pLineA->random_mode=pState->random_mode;
+	pLineA->properties_size=pState->properties_size;
+	pLineA->properties_tab=pState->properties_tab;
+	pLineA->linef_tabsize=pState->linef_tabsize;
+	pLineA->linef_tab=pState->linef_tab;
+	pLineA->linef_subroutine=pState->linef_subroutine;
+	pLineA->properties_offset=pState->properties_offset;
+	pLineA->interrupted_byteidx=pState->interrupted_byteidx;
+	pLineA->interrupted_bitidx=pState->interrupted_bitidx;
+	pLineA->input_level=pState->input_level;
+	pLineA->input_used=pState->input_used;
+	pThis->status_flags=pState->status_flags;
+	pThis->picturenum=pState->picturenum;
+	memcpy(pThis->picnamebuf,pState->picnamebuf,sizeof(pState->picnamebuf));
+	pThis->inputlevel=0;
+	pThis->outputlevel=0;
+	pThis->titlelevel=0;
+	return DMAGNETIC2_OK;
+}
+
+// the random generator's state now, as set_random_seed takes it
+int dMagnetic2_engine_get_random_seed(void *pHandle,unsigned int *pSeed)
+{
+	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
+	if (pThis->magic!=MAGIC)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	*pSeed=(unsigned int)pThis->game_context.linea.random_state;
+	return DMAGNETIC2_OK;
+}
+
 int dMagnetic2_engine_new_input(void *pHandle,int len,char* pInput,int *pCnt)
 {
 	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
@@ -247,6 +375,28 @@ int dMagnetic2_engine_get_picture_name(void *pHandle,char** ppPicname)
 	
 	return DMAGNETIC2_OK;
 }	
+// the game's data a save writes, or a load fills (after STATUS_SAVE or STATUS_LOAD, before process goes on): the
+// block at A1, D1 bytes long, inside the virtual machine's memory
+int dMagnetic2_engine_get_gamedata(void *pHandle,unsigned char** ppData,int *pLen)
+{
+	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
+	tVM68k* pVM68k;
+	unsigned int addr;
+	unsigned int len;
+	if (pThis->magic!=MAGIC)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	pVM68k=&(pThis->game_context.vm68k);
+	addr=pVM68k->a[1]&0xffff;
+	len=pVM68k->d[1]&0xffff;
+	if (addr>=pVM68k->memsize) addr=0;
+	if (addr+len>pVM68k->memsize) len=pVM68k->memsize-addr;
+	*ppData=&(pVM68k->memory[addr]);
+	*pLen=(int)len;
+	return DMAGNETIC2_OK;
+}
+
 int dMagnetic2_engine_get_filename(void *pHandle,char** ppFilename)
 {
 	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
@@ -257,6 +407,7 @@ int dMagnetic2_engine_get_filename(void *pHandle,char** ppFilename)
 
 	*ppFilename=&(pThis->filenamebuf[0]);
 	pThis->filenamelevel=0;
+	pThis->status_flags&=~(DMAGNETIC2_ENGINE_STATUS_SAVE|DMAGNETIC2_ENGINE_STATUS_LOAD);	// the request is taken
 	
 	return DMAGNETIC2_OK;
 	
@@ -293,7 +444,11 @@ int dMagnetic2_engine_process(void *pHandle,int singlestep,unsigned int *pStatus
 	}
 	while (	!singlestep
 		&& (retval==DMAGNETIC2_OK)
-		&& ((pThis->status_flags&DMAGNETIC2_ENGINE_STATUS_WAITING_FOR_INPUT)==0));
+		&& ((pThis->status_flags&DMAGNETIC2_ENGINE_STATUS_WAITING_FOR_INPUT)==0)
+		// also back to the caller when it has to act before the game goes on: a save or a load (the data at
+		// get_gamedata), quit, restart, or the text buffer filling up (get_text empties it)
+		&& ((pThis->status_flags&(DMAGNETIC2_ENGINE_STATUS_SAVE|DMAGNETIC2_ENGINE_STATUS_LOAD|DMAGNETIC2_ENGINE_STATUS_QUIT|DMAGNETIC2_ENGINE_STATUS_RESTART))==0)
+		&& (pThis->outputlevel<DMAGNETIC2_SIZE_OUTPUTBUF/2));
 	
 
 	*pStatus=(pThis->status_flags);

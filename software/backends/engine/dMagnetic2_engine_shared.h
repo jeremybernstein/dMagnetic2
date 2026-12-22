@@ -318,14 +318,15 @@ VM68K_INST_UNLK,	//0100111001011yyy
 
 #define	FLAGS_ALL	(FLAGC|FLAGV|FLAGZ|FLAGN|FLAGX)
 
-// how the condition codes are set, chosen when building. three interpreters disagree in places:
-//   0  dMagnetic2's own (the default): mostly as a real 68000
-//   1  as Magnetic 2.3 (Niclas Karlsson's interpreter, the one most ports use)
-//   2  as Magnetic Scrolls' own interpreters: their ms-dos releases (one 68000 core for versions 0-3, the same in
+// how the condition codes are set, chosen when building. the interpreters disagree in places:
+//   0  dMagnetic2's own: mostly as a real 68000
+//   1  as Magnetic 2.3 (Niclas Karlsson's interpreter, the one most ports use, translated from Magnetic Scrolls'
+//      own c64 interpreter), the default
+//   2  as Magnetic Scrolls' ms-dos interpreters: their ms-dos releases (one 68000 core for versions 0-3, the same in
 //      the Pawn, the Guild of Thieves, Jinxter, Corruption and Fish) and Magnetic Windows (version 4, the same
 //      rules), read from their 8086 code
 //
-//                            original (2)            dMagnetic2 (0)          Magnetic 2.3 (1)
+//                            ms-dos original (2)     dMagnetic2 (0)          Magnetic 2.3 (1)
 //   MOVEQ                    N Z, C V cleared        same                    N Z, C V kept
 //   ADDQ/SUBQ to Dn, memory  N Z C, V cleared        N Z C V                 N Z C, V cleared
 //   ADDQ/SUBQ to An          nothing changes         all, Z kept from v3     v<3 all (V cleared), v>=3 only C
@@ -339,11 +340,12 @@ VM68K_INST_UNLK,	//0100111001011yyy
 // what it changes: on the walkthroughs of all ten games (8.6 million condition tests) no test reads a V that is
 // set, none reads C or V right after a MOVEQ, no instruction using X runs, and none of the 316 tests right after
 // an ADDQ/SUBQ to an address register decides otherwise under any of the three. the one difference: Magnetic 2.3's
-// MOVEA before version 2, read by 1 test in the Pawn and 3 in the Guild of Thieves; in the Guild's boat, SING
-// URFANORE PENDRA has the thief answer "That's what you think" on Magnetic 2.3 only (the ms-dos original, as 0 and
-// 2, says nothing). so 0 stays the default
+// MOVEA before version 2, read by 1 test in the Pawn and 3 in the Guild of Thieves. in the Guild, SING URFANORE
+// PENDRA in the boat has the thief answer (one of six retorts), and singing it with the lute in the bank ends with
+// "Nobody hears you.", on Magnetic 2.3 and on Magnetic Scrolls' c64 release of the Guild; their ms-dos release, as
+// 0 and 2, says nothing in both places. the originals disagree, so the default follows the c64 one, as 2.3 does
 #ifndef	DMAGNETIC2_FLAGS_AS
-#define	DMAGNETIC2_FLAGS_AS	0
+#define	DMAGNETIC2_FLAGS_AS	1
 #endif
 #define	FLAGS_LOGIC	(FLAGZ|FLAGN|FLAGCZCLR)
 

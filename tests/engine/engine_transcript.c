@@ -44,6 +44,8 @@ int main(int argc,char** argv)
 	if (argc>4) dMagnetic2_engine_set_random_per_char(handle,atoi(argv[4]));
 	if (argc>5) dMagnetic2_engine_set_carried_as_magnetic23(handle,atoi(argv[5]));
 	int roundtrip=(argc>6) && atoi(argv[6]);
+	// D2_RANDOM_DOS=1: random numbers as magnetic scrolls' ms-dos interpreter makes them (SEED: its clock's cx+dx)
+	if (getenv("D2_RANDOM_DOS") && atoi(getenv("D2_RANDOM_DOS"))) dMagnetic2_engine_set_random_as_dos(handle,1);
 	for (;;)
 	{
 		dMagnetic2_engine_process(handle,0,&status);

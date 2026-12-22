@@ -137,6 +137,19 @@ int dMagnetic2_engine_set_random_seed(void *pHandle,unsigned int seed)
 
 // how the random generator advances on input: 0 once a line (the default), 1 for each character read, as
 // dMagnetic 0.36 and Magnetic 2.3 do (the same seed then brings the same random events as there). after set_mag
+// random numbers as magnetic scrolls' own ms-dos interpreter makes them: its generator, nothing advancing it while
+// the player types (seed: its clock's cx+dx). for comparing a run with that interpreter's
+int dMagnetic2_engine_set_random_as_dos(void *pHandle,int asDos)
+{
+	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
+	if (pThis->magic!=MAGIC)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	pThis->game_context.linea.random_as_dos=asDos;
+	return DMAGNETIC2_OK;
+}
+
 int dMagnetic2_engine_set_random_per_char(void *pHandle,int perChar)
 {
 	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
@@ -176,6 +189,7 @@ typedef struct _tdMagnetic2_engine_state
 	int jinxterslide;
 	tVM68k_slong random_state;
 	int random_per_char;
+	int random_as_dos;
 	int carried_as_magnetic23;
 	tVM68k_bool random_mode;
 	tVM68k_uword properties_offset;		// these the game sets with its own instructions as it starts
@@ -216,6 +230,7 @@ int dMagnetic2_engine_get_state(void *pHandle,int *pSize,void *pBuf)
 	pState->jinxterslide=pLineA->jinxterslide;
 	pState->random_state=pLineA->random_state;
 	pState->random_per_char=pLineA->random_per_char;
+	pState->random_as_dos=pLineA->random_as_dos;
 	pState->carried_as_magnetic23=pLineA->carried_as_magnetic23;
 	pState->random_mode=pLineA->random_mode;
 	pState->properties_size=pLineA->properties_size;
@@ -256,6 +271,7 @@ int dMagnetic2_engine_set_state(void *pHandle,int size,void *pBuf)
 	pLineA->jinxterslide=pState->jinxterslide;
 	pLineA->random_state=pState->random_state;
 	pLineA->random_per_char=pState->random_per_char;
+	pLineA->random_as_dos=pState->random_as_dos;
 	pLineA->carried_as_magnetic23=pState->carried_as_magnetic23;
 	pLineA->random_mode=pState->random_mode;
 	pLineA->properties_size=pState->properties_size;

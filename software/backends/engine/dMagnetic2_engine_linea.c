@@ -141,6 +141,7 @@ int dMagnetic2_engine_linea_link_communication(tVMLineA* pVMLineA,
 	pVMLineA->random_state=12345;
 	pVMLineA->random_per_char=0;
 	pVMLineA->carried_as_magnetic23=0;
+	pVMLineA->random_as_dos=0;
 	pVMLineA->window_request=0;
 
 	return DMAGNETIC2_OK;
@@ -202,6 +203,18 @@ int dMagnetic2_engine_linea_loadproperties(tVMLineA* pVMLineA,tVM68k_uword objec
 
 tVM68k_ulong dMagnetic2_engine_linea_getrandom(tVMLineA* pVMLineA)
 {
+	if (pVMLineA->random_as_dos)
+	{
+		// the generator of magnetic scrolls' own ms-dos interpreter (jinxter's DOJINX.EXE): 16 bits of state, a byte
+		// out of each step
+		unsigned int st,dx,al;
+		st=pVMLineA->random_state&0xffff;
+		dx=(st+((st&0xff)<<8)+0x29)&0xffff;
+		al=((dx&0xff)^(dx>>8))&0xff;
+		dx^=(st&0xff00)|al;
+		pVMLineA->random_state=dx&0xffff;
+		return al;
+	}
 	// if random mode is PRBS
 	pVMLineA->random_state*=1103515245ull;
 	pVMLineA->random_state+=12345ull;
@@ -237,7 +250,7 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 					// take one byte from the input buffer, and send it to the CPU. with random_per_char, each character
 					// read advances the random generator, as dMagnetic 0.36 and Magnetic 2.3 do: the same seed brings
 					// the same events as there
-					if (pVMLineA->random_per_char) dMagnetic2_engine_linea_getrandom(pVMLineA);
+					if (pVMLineA->random_per_char && !pVMLineA->random_as_dos) dMagnetic2_engine_linea_getrandom(pVMLineA);
 					pVM68k->d[1]=pVMLineA->pInputBuf[pVMLineA->input_used];
 					pVMLineA->input_level=*(pVMLineA->pInputLevel);
 					pVMLineA->input_used++;
@@ -246,7 +259,7 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 						pVMLineA->input_level=0;	// prepare the next read
 						pVMLineA->input_used=0;
 						*pVMLineA->pInputLevel=0;	// mark the buffer as empty
-						if (!pVMLineA->random_per_char) dMagnetic2_engine_linea_getrandom(pVMLineA);	// advance the random generator
+						if (!pVMLineA->random_per_char && !pVMLineA->random_as_dos) dMagnetic2_engine_linea_getrandom(pVMLineA);	// advance the random generator
 					}
 				}
 			}
@@ -311,7 +324,7 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 					}
 					if (pVMLineA->input_level==pVMLineA->input_used) 	// the input buffer has been fully read
 					{
-						dMagnetic2_engine_linea_getrandom(pVMLineA);	// advance the random generator
+						if (!pVMLineA->random_as_dos) dMagnetic2_engine_linea_getrandom(pVMLineA);	// advance the random generator
 						pVMLineA->input_level=0;
 						pVMLineA->input_used=0;
 						*(pVMLineA->pInputLevel)=0;					// clear the input buffer
@@ -632,6 +645,13 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 				tVM68k_uword limit;
 				rand=dMagnetic2_engine_linea_getrandom(pVMLineA);	// advance the random generator
 				limit=(pVM68k->d[1])&0xff;
+				if (pVMLineA->random_as_dos)
+				{
+					// the dos interpreter: the byte modulo D1's low byte, into that byte only
+					if (limit) rand%=limit;
+					pVM68k->d[1]=(pVM68k->d[1]&0xffffff00)|(rand&0xff);
+					break;
+				}
 				if (limit==0) limit=1;
 				rand%=limit;
 				pVM68k->d[1]&=0xffff0000;
@@ -644,7 +664,8 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 				rand=dMagnetic2_engine_linea_getrandom(pVMLineA);	// advance the random generator
 
 				pVM68k->d[0]&=0xffffff00;
-				pVM68k->d[0]|=((rand+(rand>>8))&0xff);
+				if (pVMLineA->random_as_dos) pVM68k->d[0]|=rand&0xff;	// the dos interpreter: the byte itself
+				else pVM68k->d[0]|=((rand+(rand>>8))&0xff);
 			}
 			break;
 		case 0xa0f9:	//get inventory item(d0)
@@ -1235,7 +1256,7 @@ int dMagnetic2_engine_linea_singlestep(tVMLineA* pVMLineA,tVM68k_uword opcode,un
 			)
 		)
 		{
-			(void)dMagnetic2_engine_linea_getrandom(pVMLineA);
+			if (!pVMLineA->random_as_dos) (void)dMagnetic2_engine_linea_getrandom(pVMLineA);
 		} 
 		retval=dMagnetic2_engine_linea_trapa(pVMLineA,opcode,pStatus);
 	} else if ((opcode&0xf000)==0xf000) {

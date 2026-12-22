@@ -75,6 +75,7 @@ int dMagnetic2_engine_get_random_seed(void *pHandle,unsigned int *pSeed);
 int dMagnetic2_engine_get_state(void *pHandle,int *pSize,void *pBuf);
 int dMagnetic2_engine_set_state(void *pHandle,int size,void *pBuf);
 int dMagnetic2_engine_set_random_per_char(void *pHandle,int perChar);	// after set_mag: 1 as Magnetic 2.3
+int dMagnetic2_engine_set_random_as_dos(void *pHandle,int asDos);	// after set_mag: the ms-dos interpreter's generator
 int dMagnetic2_engine_set_carried_as_magnetic23(void *pHandle,int on);	// after set_mag: 1 as Magnetic 2.3
 int dMagnetic2_engine_get_regs(void* pHandle,unsigned int* pPcr,unsigned int* pSr,unsigned int *pAregs,unsigned int *pDregs);
 

@@ -77,6 +77,7 @@ typedef	struct _tVMLineA
 // persistent memory for some A0xx instructions.
 	tVM68k_slong	random_state;
 	int		random_per_char;	// advance the generator for each character read, as Magnetic 2.3 (0: once a line)
+	int		random_as_dos;	// the generator and its use as magnetic scrolls' own ms-dos interpreter (tests against it)
 	int		carried_as_magnetic23;	// 0xa0f9 walks up the parents as Magnetic 2.3 (0: as dMagnetic)
 	int		window_request;	// the window Magnetic Windows asked for last (STATUS_WINDOW)
 	tVM68k_bool  random_mode;

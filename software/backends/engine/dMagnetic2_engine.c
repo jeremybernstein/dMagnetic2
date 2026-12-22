@@ -122,6 +122,19 @@ int dMagnetic2_engine_set_mag(void *pHandle,unsigned char* pMagBuf)
 		
 }
 
+// a fixed seed for the random generator, so a game plays the same each time (tests, a player's chosen seed).
+// after set_mag, which starts the generator anew
+int dMagnetic2_engine_set_random_seed(void *pHandle,unsigned int seed)
+{
+	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;
+	if (pThis->magic!=MAGIC)
+	{
+		return DMAGNETIC2_ERROR_WRONG_HANDLE;
+	}
+	pThis->game_context.linea.random_state=seed;
+	return DMAGNETIC2_OK;
+}
+
 int dMagnetic2_engine_new_input(void *pHandle,int len,char* pInput,int *pCnt)
 {
 	tdMagnetic2_engine_handle* pThis=(tdMagnetic2_engine_handle*)pHandle;

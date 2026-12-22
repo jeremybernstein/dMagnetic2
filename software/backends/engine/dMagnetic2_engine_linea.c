@@ -231,7 +231,9 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 					pVM68k->pcr-=2;			// go back one instruction
 				} else { 	// read from the input buffer
 
-					// take one byte from the input buffer, and send it to the CPU
+					// take one byte from the input buffer, and send it to the CPU. each character read advances the
+					// random generator, as dMagnetic 0.36 and Magnetic 2.3 do: the same seed brings the same events
+					dMagnetic2_engine_linea_getrandom(pVMLineA);
 					pVM68k->d[1]=pVMLineA->pInputBuf[pVMLineA->input_used];
 					pVMLineA->input_level=*(pVMLineA->pInputLevel);
 					pVMLineA->input_used++;
@@ -240,7 +242,6 @@ int dMagnetic2_engine_linea_trapa(tVMLineA* pVMLineA,tVM68k_uword opcode,unsigne
 						pVMLineA->input_level=0;	// prepare the next read
 						pVMLineA->input_used=0;
 						*pVMLineA->pInputLevel=0;	// mark the buffer as empty
-						dMagnetic2_engine_linea_getrandom(pVMLineA);	// advance the random generator
 					}
 				}
 			}
